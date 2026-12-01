@@ -6,7 +6,7 @@ import logging
 import re
 import uuid
 from dataclasses import dataclass, field
-from statistics import mean
+from statistics import harmonic_mean, mean
 
 import chess
 import chess.engine
@@ -337,6 +337,13 @@ def _build_report(game, plies, results, phases, session: EngineSession, evals) -
     def avg(xs: list[float]) -> float | None:
         return round(mean(xs), 1) if xs else None
 
+    def game_accuracy(xs: list[float]) -> float | None:
+        # Średnia arytmetyczna zawyża wynik (większość ruchów to ~100%). Jak Lichess łączymy ją ze średnią
+        # harmoniczną, która mocno karze pojedyncze poważne błędy.
+        if not xs:
+            return None
+        return round((mean(xs) + harmonic_mean([max(x, 1.0) for x in xs])) / 2, 1)
+
     s = session.settings
     return GameReport(
         game_id=game.id,
@@ -348,8 +355,8 @@ def _build_report(game, plies, results, phases, session: EngineSession, evals) -
             "threads": s.engine_threads,
             "hash_mb": s.engine_hash_mb,
         },
-        accuracy_white=avg(acc["white"]),
-        accuracy_black=avg(acc["black"]),
+        accuracy_white=game_accuracy(acc["white"]),
+        accuracy_black=game_accuracy(acc["black"]),
         acpl_white=avg(cpl["white"]),
         acpl_black=avg(cpl["black"]),
         counts=counts,

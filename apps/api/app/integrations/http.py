@@ -72,9 +72,9 @@ class PoliteClient:
                     response = self.client.get(url, params=params, headers=headers)
                 except httpx.TransportError as exc:
                     network_failures += 1
-                    if network_failures > 3:
+                    if network_failures > 2:
                         raise ApiError(f"Błąd sieci: {exc}") from exc
-                    self.sleep(2**network_failures)
+                    self.sleep(network_failures)
                     continue
                 if response.status_code == 429:
                     if self._wait_for_retry(attempt, response):

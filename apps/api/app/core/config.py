@@ -7,7 +7,6 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     database_url: str = "postgresql+psycopg://chess:chess@localhost:5432/chess_coach"
-    secret_key: str = "change-me"
     session_days: int = 30
     cookie_secure: bool = False
     # Rejestracja jest otwarta tylko dopóki w bazie nie ma żadnego użytkownika,

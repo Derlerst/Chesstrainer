@@ -1,3 +1,76 @@
 # Chesstrainer
 
-Personal Chess Coach AI: osobisty trener szachowy od ~700 do 1800 Elo.
+Personal Chess Coach AI: osobisty trener szachowy, który pobiera Twoje partie z Chess.com i Lichess, analizuje je Stockfishem i pokazuje, gdzie naprawdę tracisz punkty. Cel: od ~700 do 1800 Elo.
+
+Dokument projektowy (architektura, schemat bazy, limity API, plan etapów): [Personal Chess Coach AI — dokument projektowy MVP](https://claude.ai/artifact/Wz3YvaDZ8ognYPg5Pos4Sq).
+
+## Co działa (Etap 1 — MVP)
+
+- **Konto użytkownika**: przy pierwszym uruchomieniu zakładasz konto (e-mail + hasło, Argon2id, sesja w cookie httpOnly). Potem rejestracja się zamyka.
+- **Synchronizacja Chess.com i Lichess**: pierwsza pełna historia, potem tylko nowe partie (ETag dla Chess.com, `since` dla Lichess). Auto-sync co 6 h (Chess.com) i co 1 h (Lichess), przycisk „Synchronizuj”, historia i błędy synchronizacji. Zapytania jedno po drugim, obsługa HTTP 429 / 404 / 410.
+- **Import PGN**: wiele plików naraz lub wklejony tekst, walidacja, raport błędnych partii, deduplikacja także między platformą a plikiem.
+- **Analiza Stockfishem w tle**: dwa przebiegi (cała partia + głębiej z MultiPV 3 w momentach krytycznych), klasyfikacja Best / Excellent / Good / Inaccuracy / Mistake / Blunder po spadku szansy wygranej, z regułami kontekstu (pozycja rozstrzygnięta, przegapiony mat, przegapiona wygrana, ruch trudny do znalezienia, pozostawiona figura, niedoczas). Cache ewaluacji pozycji.
+- **Raport partii**: dokładność, błędy według faz (debiut / gra środkowa / końcówka), 3 najważniejsze błędy z najlepszym wariantem i konsekwencjami.
+- **Szachownica**: odtwarzanie, klawisze ← →, klik w notację, wykres oceny, własne warianty, strzałki silnika dopiero na żądanie (najpierw własna próba).
+- **Dashboard**: ranking per platforma i tempo z linią celu 1800, wyniki białymi / czarnymi i per tempo, jakość gry w czasie, błędy według fazy, powtarzające się problemy.
+
+Moduły Etapu 2–4 (trener AI, trening myślenia, debiuty, końcówki, plan treningowy) są widoczne w menu jako „etap N”.
+
+## Uruchomienie lokalne (Docker)
+
+Wymagania: Docker z Compose v2.24+.
+
+```bash
+cp .env.example .env
+# ustaw POSTGRES_PASSWORD i HTTP_USER_AGENT (z Twoim e-mailem kontaktowym) w .env
+docker compose up -d --build
+```
+
+Otwórz http://localhost:3000, załóż konto, a w **Ustawienia i integracje** dodaj konta Chess.com i Lichess. Pierwsza synchronizacja ruszy automatycznie, a worker zacznie analizować partie od najnowszych.
+
+Analiza jednej partii przy domyślnych ustawieniach (1 mln węzłów na pozycję, 3 wątki) trwa ok. 30–60 s. Pełna historia kilkuset partii liczy się więc kilka godzin w tle. Żeby przyspieszyć start, zmniejsz `ENGINE_NODES_PASS1` w `.env`.
+
+## Uruchomienie na VPS
+
+1. Serwer z Dockerem (np. 4 vCPU / 8 GB), rekord DNS A domeny wskazujący na serwer.
+2. W `.env`: `DOMAIN=twoja-domena.pl`, `COOKIE_SECURE=true`, silne `POSTGRES_PASSWORD`.
+3. Start z HTTPS (Caddy) i codzienną kopią bazy do `./backups` (retencja 30 dni):
+
+```bash
+docker compose -f docker-compose.yml -f infra/docker-compose.prod.yml up -d --build
+```
+
+Kopie z `./backups` warto dodatkowo wysyłać poza serwer (np. `rclone` do Backblaze B2).
+
+## Rozwój bez Dockera
+
+```bash
+# backend
+cd apps/api
+python -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+export DATABASE_URL=postgresql+psycopg://chess:chess@localhost:5432/chess_coach
+alembic upgrade head
+uvicorn app.main:app --reload          # API na :8000
+python -m app.worker.main              # worker (wymaga stockfish w PATH lub STOCKFISH_PATH)
+
+# testy (osobna baza chess_test)
+DATABASE_URL=postgresql+psycopg://chess:chess@localhost:5432/chess_test pytest
+
+# frontend
+cd apps/web
+npm install
+API_URL=http://localhost:8000 npm run dev   # :3000
+```
+
+## Struktura
+
+```
+apps/api      FastAPI, SQLAlchemy, Alembic, worker (kolejka w Postgres), integracje, Stockfish
+apps/web      Next.js 15 + TypeScript, Tailwind, chessground, Recharts
+infra         Caddy (HTTPS), skrypt kopii zapasowych, compose produkcyjny
+```
+
+## Klucze i sekrety
+
+MVP nie potrzebuje żadnych zewnętrznych kluczy API: Chess.com i Lichess udostępniają partie publicznie. Wszystkie sekrety (hasło bazy, w Etapie 2 `ANTHROPIC_API_KEY`) są tylko w `.env` po stronie serwera, nigdy w kodzie frontendu.

@@ -1,0 +1,177 @@
+export class ApiError extends Error {
+  constructor(message: string, public status: number) {
+    super(message);
+  }
+}
+
+export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (init.body && !(init.body instanceof FormData) && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+  const res = await fetch(path, { ...init, headers, credentials: "same-origin", cache: "no-store" });
+  if (res.status === 204) return undefined as T;
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const detail = typeof data?.detail === "string" ? data.detail : Array.isArray(data?.detail) ? data.detail[0]?.msg : null;
+    throw new ApiError(detail || `Błąd ${res.status}`, res.status);
+  }
+  return data as T;
+}
+
+export type User = { id: string; email: string; display_name: string | null; target_rating: number };
+
+export type SyncRun = {
+  id: string;
+  trigger: string;
+  status: "running" | "ok" | "error";
+  started_at: string;
+  finished_at: string | null;
+  fetched: number;
+  inserted: number;
+  duplicates: number;
+  skipped: number;
+  http_status: number | null;
+  error: string | null;
+};
+
+export type Account = {
+  id: string;
+  platform: "chesscom" | "lichess";
+  username: string;
+  auto_sync: boolean;
+  last_synced_at: string | null;
+  sync_pending: boolean;
+  game_count: number;
+  last_run: SyncRun | null;
+  ratings: Record<string, number>;
+};
+
+export type GameListItem = {
+  id: string;
+  source: "chesscom" | "lichess" | "pgn_import";
+  played_at: string | null;
+  time_class: string | null;
+  time_control: string | null;
+  rated: boolean | null;
+  user_color: "white" | "black" | null;
+  opponent_name: string | null;
+  opponent_rating: number | null;
+  user_rating: number | null;
+  result: string;
+  user_result: "win" | "draw" | "loss" | null;
+  opening_name: string | null;
+  eco: string | null;
+  ply_count: number;
+  accuracy: number | null;
+  blunders: number | null;
+  mistakes: number | null;
+  analysis_status: string | null;
+};
+
+export type GamePage = { items: GameListItem[]; total: number; page: number; page_size: number };
+
+export type MoveEval = {
+  ply: number;
+  color: "white" | "black";
+  cp_before: number | null;
+  mate_before: number | null;
+  cp_after: number | null;
+  mate_after: number | null;
+  best_uci: string | null;
+  best_san: string | null;
+  best_pv: string[] | null;
+  played_pv: string[] | null;
+  alt_lines: { cp: number | null; mate: number | null; pv: string[] }[] | null;
+  win_before: number;
+  win_after: number;
+  win_loss: number;
+  classification: Classification;
+  phase: "opening" | "middlegame" | "endgame";
+  tags: string[];
+};
+
+export type Classification = "best" | "excellent" | "good" | "inaccuracy" | "mistake" | "blunder";
+
+export type KeyMoment = {
+  ply: number;
+  move_number: number;
+  color: "white" | "black";
+  fen: string;
+  played: string;
+  best: string | null;
+  best_line: string[];
+  refutation: string[];
+  classification: Classification;
+  tags: string[];
+  phase: string;
+  win_before: number;
+  win_after: number;
+};
+
+export type PhaseStats = {
+  moves: number;
+  accuracy: number;
+  avg_win_loss: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+};
+
+export type GameDetail = {
+  id: string;
+  source: string;
+  url: string | null;
+  played_at: string | null;
+  time_class: string | null;
+  time_control: string | null;
+  rated: boolean | null;
+  user_color: "white" | "black" | null;
+  white: { name: string | null; rating: number | null };
+  black: { name: string | null; rating: number | null };
+  result: string;
+  user_result: string | null;
+  termination: string | null;
+  eco: string | null;
+  opening_name: string | null;
+  initial_fen: string | null;
+  pgn: string;
+  platform_accuracy: Record<string, number> | null;
+  moves: { ply: number; san: string; uci: string; fen_before: string; clock_ms: number | null; time_spent_ms: number | null }[];
+  analysis_status: string | null;
+  evals: MoveEval[];
+  report: null | {
+    engine_version: string;
+    accuracy: { white: number | null; black: number | null };
+    acpl: { white: number | null; black: number | null };
+    counts: Record<string, Record<string, Record<string, number>>>;
+    key_moments: KeyMoment[];
+    phase_summary: Record<string, Record<string, PhaseStats>>;
+  };
+};
+
+export type ResultSummary = { games: number; wins: number; draws: number; losses: number; score_pct: number | null };
+
+export type Dashboard = {
+  target_rating: number;
+  accounts: { platform: string; username: string; last_synced_at: string | null }[];
+  current_ratings: { platform: string; time_class: string; rating: number; games: number; peak: number }[];
+  rating_history: Record<string, { date: string; rating: number }[]>;
+  total_games: number;
+  results: {
+    all: ResultSummary;
+    white: ResultSummary;
+    black: ResultSummary;
+    by_time_class: Record<string, ResultSummary>;
+    by_source: Record<string, ResultSummary>;
+  };
+  quality: {
+    analysed_games: number;
+    avg_accuracy: number | null;
+    recent_accuracy: number | null;
+    accuracy_trend: { date: string | null; accuracy: number }[];
+    errors_by_phase: { phase: string; moves: number; inaccuracy: number; mistake: number; blunder: number; per_100_moves: number | null }[];
+    top_tags: { tag: string; count: number }[];
+  };
+  analysis_queue: Record<string, number>;
+};
