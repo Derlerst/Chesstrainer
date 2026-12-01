@@ -26,12 +26,12 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
   { href: "/games", label: "Moje partie", icon: ListChecks },
   { href: "/games?analysed=true", label: "Analiza partii", icon: Microscope, match: /^\/games\/[0-9a-f-]{36}/ },
-  { href: "/soon/training", label: "Trening", icon: Brain, stage: 2 },
+  { href: "/training", label: "Trening", icon: Brain },
   { href: "/soon/openings", label: "Debiuty", icon: BookOpen, stage: 3 },
   { href: "/soon/middlegame", label: "Gra środkowa", icon: Swords, stage: 3 },
   { href: "/soon/endgames", label: "Końcówki", icon: Castle, stage: 3 },
   { href: "/soon/stats", label: "Statystyki", icon: BarChart3, stage: 4 },
-  { href: "/soon/coach", label: "Mój trener AI", icon: Bot, stage: 2 },
+  { href: "/coach", label: "Mój trener AI", icon: Bot },
   { href: "/settings", label: "Ustawienia i integracje", icon: Settings },
 ];
 

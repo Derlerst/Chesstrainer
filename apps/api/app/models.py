@@ -285,3 +285,92 @@ class GameReport(Base):
     key_moments: Mapped[list] = mapped_column(JSONB)
     phase_summary: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------- Etap 2: trener
+
+
+class MoveExplanation(Base):
+    """Wyjaśnienie błędu przez Claude, zbudowane wyłącznie z danych Stockfisha. Cache per ruch."""
+
+    __tablename__ = "move_explanations"
+
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"), primary_key=True)
+    ply: Mapped[int] = mapped_column(SmallInteger, primary_key=True)
+    model: Mapped[str] = mapped_column(String(64))
+    facts: Mapped[dict] = mapped_column(JSONB)  # dane wejściowe (do audytu: z czego powstało wyjaśnienie)
+    content: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TrainingPosition(Base):
+    """Pozycja treningowa z Twojej partii (moment błędu) + stan powtórek SM-2."""
+
+    __tablename__ = "training_positions"
+    __table_args__ = (
+        UniqueConstraint("user_id", "game_id", "ply", name="uq_training_user_game_ply"),
+        Index("ix_training_user_due", "user_id", "due_at"),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    game_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("games.id", ondelete="CASCADE"))
+    ply: Mapped[int] = mapped_column(SmallInteger)
+    fen: Mapped[str] = mapped_column(String(100))
+    color: Mapped[str] = mapped_column(String(5))
+    phase: Mapped[str] = mapped_column(String(12))
+    played_uci: Mapped[str] = mapped_column(String(8))
+    played_san: Mapped[str] = mapped_column(String(16))
+    best_win: Mapped[float] = mapped_column(Float)  # win% grającego po najlepszym ruchu
+    played_win: Mapped[float] = mapped_column(Float)
+    solutions: Mapped[list] = mapped_column(JSONB)  # [{uci, san, win, line:[san]}] - ruchy zaliczane
+    refutation: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)  # kara za ruch z partii (SAN)
+    themes: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    source_tags: Mapped[list[str]] = mapped_column(ARRAY(String), default=list)
+    classification: Mapped[str] = mapped_column(String(16))
+    difficulty: Mapped[int] = mapped_column(SmallInteger, default=2)  # 1-5
+    facts: Mapped[dict | None] = mapped_column(JSONB)  # groźba przeciwnika, szachy/bicia, wiszące figury (z silnika)
+    # SM-2
+    ease: Mapped[float] = mapped_column(Float, default=2.5)
+    interval_days: Mapped[float] = mapped_column(Float, default=0)
+    repetitions: Mapped[int] = mapped_column(Integer, default=0)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # None = jeszcze nie ćwiczona
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    successes: Mapped[int] = mapped_column(Integer, default=0)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TrainingAttempt(Base):
+    __tablename__ = "training_attempts"
+    __table_args__ = (Index("ix_attempts_user_created", "user_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    position_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("training_positions.id", ondelete="CASCADE"), index=True)
+    answers: Mapped[dict] = mapped_column(JSONB)  # groźby, kandydaci (z oceną silnika), plan, ocena pozycji
+    chosen_uci: Mapped[str | None] = mapped_column(String(8))
+    chosen_win: Mapped[float | None] = mapped_column(Float)
+    solved: Mapped[bool] = mapped_column(Boolean)
+    tries: Mapped[int] = mapped_column(Integer, default=1)
+    hints_used: Mapped[int] = mapped_column(Integer, default=0)
+    time_ms: Mapped[int | None] = mapped_column(Integer)
+    error_type: Mapped[str | None] = mapped_column(String(32))
+    quality: Mapped[int] = mapped_column(SmallInteger)  # 0-5, wejście SM-2
+    difficulty: Mapped[int] = mapped_column(SmallInteger)
+    feedback: Mapped[dict | None] = mapped_column(JSONB)  # komentarz trenera (Claude)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class CoachReport(Base):
+    """Diagnoza trenera AI na podstawie statystyk i kluczowych momentów."""
+
+    __tablename__ = "coach_reports"
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    kind: Mapped[str] = mapped_column(String(32), default="diagnosis")
+    model: Mapped[str] = mapped_column(String(64))
+    facts: Mapped[dict] = mapped_column(JSONB)
+    content: Mapped[dict] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

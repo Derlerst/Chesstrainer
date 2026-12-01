@@ -18,6 +18,7 @@ from app.core.db import session_factory
 from app.engine.analyzer import EngineSession, analyse_game
 from app.models import AnalysisJob, Game, JobStatus, Platform, PlatformAccount
 from app.services.sync import SyncBusy, sync_account
+from app.services.training import sync_user_positions
 
 log = logging.getLogger("worker")
 _stop = False
@@ -58,6 +59,7 @@ def process_one_job(db: Session, engine: EngineSession) -> bool:
         if game is None:
             raise ValueError("Partia nie istnieje")
         analyse_game(db, game, engine)
+        sync_user_positions(db, game.user_id)
         job.status = JobStatus.done
         job.error = None
     except Exception as exc:
