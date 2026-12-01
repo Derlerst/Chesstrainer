@@ -175,3 +175,112 @@ export type Dashboard = {
   };
   analysis_queue: Record<string, number>;
 };
+
+// ---------------------------------------------------------------- Etap 2: trener
+
+export type CoachStatus = { configured: boolean; model: string };
+
+export type Explanation = {
+  game_id: string;
+  ply: number;
+  model: string;
+  created_at: string;
+  error_type: "tactical" | "strategic" | "mixed";
+  headline: string;
+  why_wrong: string;
+  what_was_missed: string;
+  thinking_steps: { step: number; comment: string }[];
+  lesson: string;
+};
+
+export type TrainingPosition = {
+  id: string;
+  fen: string;
+  color: "white" | "black";
+  phase: string;
+  move_label: string;
+  difficulty: number;
+  attempts: number;
+  game: {
+    id: string;
+    played_at: string | null;
+    opponent: string | null;
+    opponent_rating: number | null;
+    time_class: string | null;
+    opening: string | null;
+    source: string;
+  } | null;
+};
+
+export type TrainingNext = {
+  position: TrainingPosition | null;
+  queue: { due: number; new: number; level: number; kind?: "review" | "new" };
+};
+
+export type MoveCheck = { san: string; correct: boolean; loss: number; win: number; reply: string[] | null };
+
+export type EvaluatedMove = MoveCheck & { uci: string; hangs_piece?: boolean };
+
+export type Solution = {
+  solutions: { uci: string; san: string; win: number; line: string[] }[];
+  themes: string[];
+  played_san: string;
+  played_uci: string;
+  played_win: number;
+  best_win: number;
+  refutation: string[];
+  classification: string;
+  ply: number;
+  facts: {
+    inventory: { in_check: boolean; checks: string[]; captures: string[]; my_hanging: string[]; their_hanging: string[] };
+    threat: { line: string[]; win_if_ignored: number; serious: boolean } | null;
+  } | null;
+};
+
+export type CompleteResult = {
+  attempt_id: string;
+  solved: boolean;
+  quality: number;
+  error_type: string | null;
+  candidates: EvaluatedMove[];
+  chosen: EvaluatedMove | null;
+  next_review: string | null;
+  solution: Solution;
+};
+
+export type Feedback = {
+  verdict: string;
+  threats: string;
+  candidates: string;
+  calculation: string;
+  plan: string;
+  main_error: string;
+  next_time: string[];
+  model: string;
+};
+
+export type TrainingStats = {
+  positions: number;
+  due: number;
+  new: number;
+  attempts: number;
+  solved: number;
+  level: number;
+  themes: Record<string, { attempts: number; success_pct: number | null; avg_time_s: number | null }>;
+  available_themes: Record<string, number>;
+  error_types: Record<string, number>;
+};
+
+export type Diagnosis = {
+  id: string;
+  model: string;
+  created_at: string;
+  content: {
+    summary: string;
+    top_errors: { title: string; evidence: string; game_ref: string }[];
+    patterns: string[];
+    biggest_weakness: { area: string; evidence: string };
+    self_assessment: { claim: string; verdict: string; evidence: string }[];
+    next_focus: { area: string; why: string; exercise: string; share_pct: number }[];
+  };
+};

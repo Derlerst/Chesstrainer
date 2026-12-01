@@ -14,7 +14,19 @@ Dokument projektowy (architektura, schemat bazy, limity API, plan etapów): [Per
 - **Szachownica**: odtwarzanie, klawisze ← →, klik w notację, wykres oceny, własne warianty, strzałki silnika dopiero na żądanie (najpierw własna próba).
 - **Dashboard**: ranking per platforma i tempo z linią celu 1800, wyniki białymi / czarnymi i per tempo, jakość gry w czasie, błędy według fazy, powtarzające się problemy.
 
-Moduły Etapu 2–4 (trener AI, trening myślenia, debiuty, końcówki, plan treningowy) są widoczne w menu jako „etap N”.
+## Etap 2 — inteligentny trener
+
+- **Trening myślenia** (`/training`): pozycje z Twoich błędów i poważnych błędów. Najpierw piszesz, co grozi przeciwnik, zagrywasz 2–5 kandydatów na szachownicy, wybierasz ruch i opisujesz plan. Stockfish sprawdza ruch (zaliczony, jeśli traci najwyżej 5 pkt szansy wygranej względem najlepszego). Przy złym ruchu widzisz odpowiedź przeciwnika i próbujesz dalej. Dwie podpowiedzi (schemat myślenia z faktami silnika, potem która figura), na końcu rozwiązanie z wariantami.
+- **Powtórki SM-2 i dobór zadań**: najpierw pozycje do powtórki, potem nowe, ważone motywami, które najczęściej pojawiają się w Twoich błędach, i dopasowane do poziomu (1–5) liczonego z ostatnich prób. Zapisywany jest czas, liczba prób, podpowiedzi i rodzaj błędu.
+- **Motywy**: mat, widełki, związanie, odsłona, podwójny atak, ofiara, wisząca figura, obrona, końcówka, decyzja pozycyjna (heurystyki na python-chess).
+- **Trener AI (Claude)**: wyjaśnienie błędu w analizie partii, komentarz do Twojego procesu myślenia po każdej próbie, diagnoza na stronie „Mój trener AI” (3 najważniejsze błędy, schematy, największa słabość, weryfikacja samooceny z profilu, podział czasu treningu).
+- **Ugruntowanie**: Claude dostaje tylko fakty z silnika (FEN, warianty SAN, szanse wygranej, motywy, szachy/bicia). Każdy ruch w odpowiedzi musi być w znaczniku `[[SAN]]` i występować w danych. Odpowiedź z innym ruchem jest odrzucana (jedna poprawka, potem błąd zamiast zmyślonego wariantu).
+
+### Klucz Anthropic
+
+Dopisz do `.env` na serwerze `ANTHROPIC_API_KEY=...` (klucz z console.anthropic.com → API Keys) i zrestartuj api: `docker compose up -d api`. Klucz jest tylko po stronie serwera. Bez klucza wszystko poza tekstami trenera działa normalnie. Model i staranność: `COACH_MODEL` (domyślnie `claude-opus-5-5`), `COACH_EFFORT` (`low` / `medium` / `high`).
+
+Moduły Etapu 3–4 (debiuty, gra środkowa, końcówki, plan treningowy) są widoczne w menu jako „etap N”.
 
 ## Uruchomienie lokalne (Docker)
 
@@ -73,4 +85,4 @@ infra         Caddy (HTTPS), skrypt kopii zapasowych, compose produkcyjny
 
 ## Klucze i sekrety
 
-MVP nie potrzebuje żadnych zewnętrznych kluczy API: Chess.com i Lichess udostępniają partie publicznie. Wszystkie sekrety (hasło bazy, w Etapie 2 `ANTHROPIC_API_KEY`) są tylko w `.env` po stronie serwera, nigdy w kodzie frontendu.
+Chess.com i Lichess udostępniają partie publicznie, bez kluczy. Jedyny zewnętrzny klucz to `ANTHROPIC_API_KEY` (trener AI). Wszystkie sekrety (hasło bazy, klucz Anthropic) są tylko w `.env` po stronie serwera, nigdy w kodzie frontendu.

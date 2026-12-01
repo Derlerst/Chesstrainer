@@ -6,6 +6,7 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, ExternalLink, Fli
 import Link from "next/link";
 import { use, useCallback, useEffect, useMemo, useState } from "react";
 
+import { Explanation } from "@/components/coach/Explanation";
 import { Board } from "@/components/board/Board";
 import { EvalChart } from "@/components/board/EvalChart";
 import { Badge, Button, Card, CardHeader, Spinner } from "@/components/ui";
@@ -380,7 +381,7 @@ function MovePanel({
   if (inVariation) {
     return (
       <p className="p-5 text-sm text-muted">
-        Analizujesz własny wariant. Ocena silnika dla wariantów pojawi się w etapie 2 (analiza w przeglądarce). Wróć do partii klawiszem Esc.
+        Analizujesz własny wariant. Ocena silnika dla własnych wariantów pojawi się w kolejnym etapie. Wróć do partii klawiszem Esc.
       </p>
     );
   }
@@ -439,9 +440,7 @@ function MovePanel({
           </ul>
         </div>
       )}
-      <p className="text-xs text-muted">
-        Wyjaśnienia słowne i lekcje do zapamiętania doda trener AI w etapie 2, na podstawie tych danych z silnika.
-      </p>
+      {isBad && <Explanation gameId={game.id} ply={move.ply} />}
     </div>
   );
 }

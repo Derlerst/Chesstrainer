@@ -57,3 +57,33 @@ export function fmtEval(cp: number | null, mate: number | null): string {
   const v = cp / 100;
   return (v > 0 ? "+" : "") + v.toFixed(1);
 }
+
+export const THEME_LABEL: Record<string, string> = {
+  mate: "Mat",
+  fork: "Widełki",
+  pin: "Związanie",
+  discovered_attack: "Atak z odsłony",
+  double_attack: "Podwójny atak",
+  sacrifice: "Ofiara",
+  hanging_piece: "Wisząca figura",
+  defense: "Obrona",
+  endgame: "Końcówka",
+  positional: "Decyzja pozycyjna",
+};
+
+export const ERROR_TYPE_LABEL: Record<string, string> = {
+  skipped_threat_check: "Pominięta groźba przeciwnika",
+  too_few_candidates: "Za mało kandydatów",
+  left_piece_hanging: "Zostawiona figura",
+  missed_mate: "Przegapiony mat",
+  ignored_threat: "Zignorowana groźba",
+  wrong_plan: "Zły plan",
+  calculation: "Błąd w liczeniu",
+};
+
+export const VERDICT_LABEL: Record<string, string> = {
+  confirmed: "Potwierdzone",
+  partly: "Częściowo",
+  not_confirmed: "Niepotwierdzone",
+  insufficient_data: "Za mało danych",
+};

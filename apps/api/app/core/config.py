@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -27,6 +28,16 @@ class Settings(BaseSettings):
     chesscom_sync_interval_min: int = 360
     lichess_sync_interval_min: int = 60
     worker_poll_s: float = 2.0
+
+    # Etap 2: trener AI. Klucz tylko w .env po stronie serwera. Bez klucza aplikacja działa,
+    # a funkcje wymagające Claude zwracają 503 z informacją, co ustawić.
+    anthropic_api_key: SecretStr | None = None
+    coach_model: str = "claude-opus-5-5"
+    coach_effort: str = "medium"  # low | medium | high
+    coach_timeout_s: float = 180.0
+    # Silnik w trenerze: ocena ruchu, który wybrałeś (mniej węzłów niż analiza partii - liczy się czas odpowiedzi).
+    training_nodes: int = 400_000
+    training_accept_loss: float = 5.0  # ruch zaliczony, jeśli traci najwyżej tyle punktów win% względem najlepszego
 
 
 @lru_cache
