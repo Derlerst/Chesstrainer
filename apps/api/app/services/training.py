@@ -286,11 +286,23 @@ def theme_weights(db: Session, user_id: uuid.UUID) -> Counter:
     return Counter({t: n for t, n in rows})
 
 
-def next_position(db: Session, user: User, theme: str | None = None) -> tuple[TrainingPosition | None, dict]:
+TACTICAL = ["mate", "fork", "pin", "discovered_attack", "double_attack", "sacrifice", "hanging_piece", "defense"]
+
+
+def next_position(
+    db: Session, user: User, theme: str | None = None, phase: str | None = None, kind: str | None = None
+) -> tuple[TrainingPosition | None, dict]:
+    """kind: 'tactics' (motyw taktyczny) albo 'positional' (decyzja strategiczna)."""
     now = datetime.now(UTC)
     base = select(TrainingPosition).where(TrainingPosition.user_id == user.id)
     if theme:
         base = base.where(TrainingPosition.themes.contains([theme]))
+    if phase:
+        base = base.where(TrainingPosition.phase == phase)
+    if kind == "tactics":
+        base = base.where(TrainingPosition.themes.overlap(TACTICAL))
+    elif kind == "positional":
+        base = base.where(TrainingPosition.themes.contains(["positional"]))
     due_q = base.where(TrainingPosition.due_at.is_not(None), TrainingPosition.due_at <= now)
     due_count = db.scalar(select(func.count()).select_from(due_q.subquery())) or 0
     new_q = base.where(TrainingPosition.due_at.is_(None))

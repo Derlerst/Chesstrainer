@@ -95,10 +95,16 @@ def _solution_out(pos: TrainingPosition) -> dict:
 
 
 @router.get("/next")
-def get_next(theme: str | None = None, db: Session = Depends(get_db), user: User = Depends(current_user)):
+def get_next(
+    theme: str | None = None,
+    phase: str | None = None,
+    kind: str | None = None,
+    db: Session = Depends(get_db),
+    user: User = Depends(current_user),
+):
     sync_user_positions(db, user.id)
     db.commit()
-    pos, meta = next_position(db, user, theme)
+    pos, meta = next_position(db, user, theme, phase, kind)
     return {"position": _position_out(db, pos) if pos else None, "queue": meta}
 
 

@@ -17,12 +17,47 @@ import {
 } from "recharts";
 
 import { Card, CardHeader, Empty, Select, Spinner, Stat } from "@/components/ui";
-import { api, type Dashboard } from "@/lib/api";
+import { api, type Dashboard, type ReviewToday } from "@/lib/api";
 import { fmtDate, PHASE, PLATFORM, TAG_LABEL, TIME_CLASS } from "@/lib/labels";
 
 const AXIS = { stroke: "hsl(220 9% 45%)", fontSize: 11 };
 const GRID = "hsl(222 12% 18%)";
 const TOOLTIP = { background: "hsl(222 16% 11%)", border: "1px solid hsl(222 12% 20%)", fontSize: 12, borderRadius: 8 };
+
+function ReviewCard() {
+  const [r, setR] = useState<ReviewToday | null>(null);
+  useEffect(() => {
+    api<ReviewToday>("/api/review/today").then(setR).catch(() => undefined);
+  }, []);
+  if (!r) return null;
+  const items = [
+    { href: "/training", label: "Pozycje z partii", n: r.training },
+    {
+      href: "/openings",
+      label: "Linie debiutowe",
+      n: r.openings,
+      hint: r.openings_from_games ? `${r.openings_from_games} po zejściu w partii` : undefined,
+    },
+    { href: "/endgames", label: "Końcówki", n: r.endgames },
+  ];
+  return (
+    <Card>
+      <CardHeader
+        title="Powtórki na dziś"
+        subtitle={r.total ? `${r.total} zadań. Zacznij od pozycji z własnych partii.` : "Wszystko powtórzone. Możesz brać nowy materiał."}
+      />
+      <div className="grid grid-cols-3 border-t border-border text-center">
+        {items.map((it) => (
+          <Link key={it.href} href={it.href} className="p-4 hover:bg-panel2">
+            <div className="text-2xl font-semibold">{it.n}</div>
+            <div className="text-xs text-muted">{it.label}</div>
+            {it.hint && <div className="mt-0.5 text-[11px] text-warn">{it.hint}</div>}
+          </Link>
+        ))}
+      </div>
+    </Card>
+  );
+}
 
 function seriesLabel(key: string) {
   const [p, tc] = key.split(":");
@@ -91,6 +126,8 @@ export default function DashboardPage() {
         </div>
         {queued > 0 && <span className="text-xs text-muted">Stockfish: {queued} partii w kolejce analiz</span>}
       </div>
+
+      <ReviewCard />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Partie w bazie" value={d.total_games} hint={`${all.games} z Twoim kolorem`} />

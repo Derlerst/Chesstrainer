@@ -374,3 +374,54 @@ class CoachReport(Base):
     facts: Mapped[dict] = mapped_column(JSONB)
     content: Mapped[dict] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+# ---------------------------------------------------------------- Etap 3: system edukacyjny
+
+
+class RepertoireLine(Base):
+    """Linia repertuaru użytkownika (zasiana z app/content/openings.py) + stan powtórek SM-2."""
+
+    __tablename__ = "repertoire_lines"
+    __table_args__ = (UniqueConstraint("user_id", "line_key", name="uq_repertoire_user_line"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    opening_key: Mapped[str] = mapped_column(String(48))
+    line_key: Mapped[str] = mapped_column(String(48))
+    color: Mapped[str] = mapped_column(String(5))
+    name: Mapped[str] = mapped_column(String(120))
+    kind: Mapped[str] = mapped_column(String(16))  # main / sideline / trap
+    moves_san: Mapped[list[str]] = mapped_column(ARRAY(String))
+    moves_uci: Mapped[list[str]] = mapped_column(ARRAY(String))
+    comment: Mapped[str | None] = mapped_column(Text)
+    enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    content_version: Mapped[int] = mapped_column(Integer, default=1)
+    priority_reason: Mapped[str | None] = mapped_column(String(200))  # np. odejście od repertuaru w partii
+    # SM-2
+    ease: Mapped[float] = mapped_column(Float, default=2.5)
+    interval_days: Mapped[float] = mapped_column(Float, default=0)
+    repetitions: Mapped[int] = mapped_column(Integer, default=0)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    successes: Mapped[int] = mapped_column(Integer, default=0)
+    last_mistake_ply: Mapped[int | None] = mapped_column(SmallInteger)
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class EndgameProgress(Base):
+    __tablename__ = "endgame_progress"
+
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
+    exercise_key: Mapped[str] = mapped_column(String(48), primary_key=True)
+    attempts: Mapped[int] = mapped_column(Integer, default=0)
+    successes: Mapped[int] = mapped_column(Integer, default=0)
+    best_moves: Mapped[int | None] = mapped_column(Integer)  # najmniej ruchów do celu
+    hints_used: Mapped[int] = mapped_column(Integer, default=0)
+    total_time_ms: Mapped[int] = mapped_column(BigInteger, default=0)
+    ease: Mapped[float] = mapped_column(Float, default=2.5)
+    interval_days: Mapped[float] = mapped_column(Float, default=0)
+    repetitions: Mapped[int] = mapped_column(Integer, default=0)
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
