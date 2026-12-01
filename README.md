@@ -28,6 +28,16 @@ Dopisz do `.env` na serwerze `ANTHROPIC_API_KEY=...` (klucz z console.anthropic.
 
 Moduły Etapu 3–4 (debiuty, gra środkowa, końcówki, plan treningowy) są widoczne w menu jako „etap N”.
 
+## Etap 3 — system edukacyjny
+
+- **Debiuty** (`/openings`): repertuar białymi (włoska, 1.e4 e5 bez 2.Nf3 Nc6, Alapin, francuska wymienna, Caro-Kann z przodu, skandynawska, Pirc) i czarnymi (Caro-Kann, QGD, systemy przeciw 1.d4/1.c4/1.Nf3). Każdy debiut: idee, plany, struktury, typowe błędy, przejście do gry środkowej. Każdy ruch repertuaru sprawdzony Stockfishem (strata maks. 30 cp). Linie trzymane w bazie per użytkownik (`repertoire_lines`) z powtórkami SM-2.
+- **Ćwiczenie linii**: przeciwnik gra sam, Ty grasz swoje ruchy; drugi błąd w tym samym miejscu pokazuje ruch z repertuaru.
+- **Twoje partie vs repertuar**: po analizie każdej partii worker sprawdza, gdzie zszedłeś z repertuaru; ta linia wskakuje na początek kolejki z opisem („W partii z X zagrałeś 4. d3, w repertuarze: c3”).
+- **Końcówki** (`/endgames`): 8 poziomów, 16 pozycji rozgrywanych przeciw Stockfishowi. Silnik sprawdza każdy ruch: wypuszczenie wygranej (lub remisu w obronie) kończy próbę i pokazuje najlepszy ruch. Lekcja dopiero po próbie.
+- **Gra środkowa** (`/middlegame`): 10 zasad z pytaniem kontrolnym + pozycje z Twoich błędów pozycyjnych w grze środkowej.
+- **Trening**: filtr Taktyka / Decyzje pozycyjne.
+- **Powtórki na dziś** na dashboardzie (`/api/review/today`): pozycje z partii, linie debiutowe, końcówki.
+
 ## Uruchomienie lokalne (Docker)
 
 Wymagania: Docker z Compose v2.24+.

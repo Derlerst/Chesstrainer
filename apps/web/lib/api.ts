@@ -284,3 +284,87 @@ export type Diagnosis = {
     next_focus: { area: string; why: string; exercise: string; share_pct: number }[];
   };
 };
+
+// ---------------------------------------------------------------- Etap 3: system edukacyjny
+
+export type RepertoireLine = {
+  id: string;
+  opening_key: string;
+  line_key: string;
+  color: "white" | "black";
+  name: string;
+  kind: "main" | "sideline" | "trap";
+  moves_san: string[];
+  moves_uci: string[];
+  comment: string | null;
+  enabled: boolean;
+  attempts: number;
+  successes: number;
+  due_at: string | null;
+  due: boolean;
+  is_new: boolean;
+  priority_reason: string | null;
+};
+
+export type Opening = {
+  key: string;
+  color: "white" | "black";
+  name: string;
+  eco: string;
+  summary: string;
+  ideas: string[];
+  plans: string[];
+  structures: string[];
+  typical_mistakes: string[];
+  middlegame: string;
+  lines: RepertoireLine[];
+};
+
+export type RepertoireReport = {
+  games_checked: number;
+  outside_repertoire: number;
+  openings: { key: string; name: string; color: string; games: number; score_pct: number | null; avg_book_moves: number }[];
+  deviations: {
+    game_id: string;
+    played_at: string | null;
+    opponent: string | null;
+    result: string | null;
+    color: string;
+    ply: number;
+    move: string;
+    expected: string[];
+    lines: string[];
+  }[];
+  opponent_novelties: { opening: string; move: string; fen: string; known: string[]; game_id: string; count: number }[];
+};
+
+export type EndgameExercise = {
+  key: string;
+  title: string;
+  fen: string;
+  goal: "mate" | "promote" | "draw";
+  max_moves: number;
+  color: "white" | "black";
+  attempts: number;
+  successes: number;
+  best_moves: number | null;
+  due: boolean;
+};
+
+export type EndgameCourse = {
+  levels: { level: number; title: string; focus: string; exercises: EndgameExercise[]; done: number; total: number }[];
+};
+
+export type EndgameMove = {
+  user_san: string;
+  moves_made: number;
+  reply: { uci: string; san: string } | null;
+  fen: string;
+  status: "continue" | "success" | "fail";
+  message: string;
+  win?: number;
+  best_was?: string | null;
+  lesson?: string;
+};
+
+export type ReviewToday = { training: number; openings: number; openings_from_games: number; endgames: number; total: number };

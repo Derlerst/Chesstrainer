@@ -1,8 +1,8 @@
 from fastapi import FastAPI
 
-from app.routers import accounts, auth, coach, games, imports, stats, training
+from app.routers import accounts, auth, coach, endgames, games, imports, middlegame, openings, review, stats, training
 
-app = FastAPI(title="Personal Chess Coach API", version="0.2.0")
+app = FastAPI(title="Personal Chess Coach API", version="0.3.0")
 
 for r in (
     auth.router,
@@ -12,6 +12,10 @@ for r in (
     stats.router,
     training.router,
     coach.router,
+    openings.router,
+    endgames.router,
+    review.router,
+    middlegame.router,
 ):
     app.include_router(r)
 
