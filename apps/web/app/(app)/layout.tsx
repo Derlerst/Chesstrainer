@@ -30,7 +30,7 @@ const NAV = [
   { href: "/openings", label: "Debiuty", icon: BookOpen },
   { href: "/middlegame", label: "Gra środkowa", icon: Swords },
   { href: "/endgames", label: "Końcówki", icon: Castle },
-  { href: "/soon/stats", label: "Statystyki", icon: BarChart3, stage: 4 },
+  { href: "/stats", label: "Statystyki i plan", icon: BarChart3 },
   { href: "/coach", label: "Mój trener AI", icon: Bot },
   { href: "/settings", label: "Ustawienia i integracje", icon: Settings },
 ];
@@ -81,7 +81,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
               >
                 <Icon className="h-4 w-4" />
                 <span className="flex-1">{item.label}</span>
-                {item.stage && <span className="text-[10px] text-muted">etap {item.stage}</span>}
               </Link>
             );
           })}
@@ -92,7 +91,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="flex items-center gap-1 overflow-x-auto border-b border-border bg-panel px-3 py-2 md:hidden">
-          {NAV.filter((n) => !n.stage).map((item) => (
+          {NAV.map((item) => (
             <Link key={item.href} href={item.href} className="whitespace-nowrap rounded-md px-2 py-1 text-xs text-muted">
               {item.label}
             </Link>

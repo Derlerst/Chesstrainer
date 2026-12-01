@@ -9,6 +9,7 @@ from app.core.db import get_db
 from app.core.deps import current_user
 from app.engine.analyzer import EngineSession
 from app.models import User
+from app.services.activity import log_activity
 from app.services.endgames import course, engine_hint, exercise, play_move, record_result
 
 router = APIRouter(prefix="/api/endgames", tags=["endgames"])
@@ -89,7 +90,8 @@ def hint(key: str, body: HintIn, db: Session = Depends(get_db), user: User = Dep
 
 @router.post("/{key}/result")
 def result(key: str, body: ResultIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
-    _exercise(key)
+    ex = _exercise(key)
     p = record_result(db, user.id, key, body.success, body.moves, body.hints_used, body.time_ms)
+    log_activity(db, user.id, "endgames", key, body.success and body.hints_used == 0, body.time_ms, ex["level"])
     db.commit()
     return {"attempts": p.attempts, "successes": p.successes, "best_moves": p.best_moves, "next_review": p.due_at}

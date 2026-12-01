@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import enum
 import uuid
-from datetime import datetime
+from datetime import date, datetime
 
 from sqlalchemy import (
     BigInteger,
     Boolean,
+    Date,
     DateTime,
     Enum,
     Float,
@@ -64,6 +65,8 @@ class User(Base):
     display_name: Mapped[str | None] = mapped_column(String(100))
     timezone: Mapped[str] = mapped_column(String(64), default="Europe/Warsaw")
     target_rating: Mapped[int] = mapped_column(Integer, default=1800)
+    weekly_hours: Mapped[float] = mapped_column(Float, default=8, server_default="8")
+    plan_started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -425,3 +428,37 @@ class EndgameProgress(Base):
     repetitions: Mapped[int] = mapped_column(Integer, default=0)
     due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     last_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ---------------------------------------------------------------- Etap 4: długoterminowy rozwój
+
+
+class ActivityLog(Base):
+    """Jedna sesja nauki (zadanie, linia debiutowa, końcówka). Źródło czasu nauki i skuteczności per obszar."""
+
+    __tablename__ = "activity_log"
+    __table_args__ = (Index("ix_activity_user_created", "user_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    area: Mapped[str] = mapped_column(String(16))  # tactics / positional / openings / endgames
+    ref: Mapped[str | None] = mapped_column(String(64))  # id pozycji / linii / klucz ćwiczenia
+    success: Mapped[bool] = mapped_column(Boolean)
+    duration_ms: Mapped[int] = mapped_column(Integer, default=0)
+    difficulty: Mapped[int | None] = mapped_column(SmallInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class TrainingPlan(Base):
+    """Plan tygodnia: podział minut na obszary + konkretne zadania. Jeden na tydzień (poniedziałek)."""
+
+    __tablename__ = "training_plans"
+    __table_args__ = (UniqueConstraint("user_id", "week_start", name="uq_plan_user_week"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=_uuid)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    week_start: Mapped[date] = mapped_column(Date)
+    weekly_minutes: Mapped[int] = mapped_column(Integer)
+    areas: Mapped[list] = mapped_column(JSONB)  # [{area, minutes, weakness, reason, tasks:[...]}]
+    inputs: Mapped[dict] = mapped_column(JSONB)  # dane, z których powstał plan (audyt)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

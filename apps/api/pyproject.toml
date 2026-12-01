@@ -47,3 +47,4 @@ ignore = ["B008", "UP042"]
 [tool.ruff.lint.per-file-ignores]
 "app/coach/prompts.py" = ["E501"]
 "app/content/*.py" = ["E501"]
+"app/services/progress.py" = ["E501"]  # komunikaty dla zawodnika

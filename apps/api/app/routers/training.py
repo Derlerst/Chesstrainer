@@ -14,6 +14,7 @@ from app.core.db import get_db
 from app.core.deps import current_user
 from app.engine.analyzer import EngineSession
 from app.models import Game, TrainingAttempt, TrainingPosition, User
+from app.services.activity import log_activity
 from app.services.training import (
     apply_sm2,
     ensure_facts,
@@ -180,6 +181,8 @@ def complete(pid: uuid.UUID, body: CompleteIn, db: Session = Depends(get_db), us
     pos.successes += int(solved)
     pos.last_attempt_at = now
     db.add(attempt)
+    area = "positional" if "positional" in pos.themes else "tactics"
+    log_activity(db, user.id, area, str(pos.id), solved, body.time_ms, pos.difficulty)
     db.commit()
     return {
         "attempt_id": attempt.id,

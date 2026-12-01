@@ -17,7 +17,7 @@ import {
 } from "recharts";
 
 import { Card, CardHeader, Empty, Select, Spinner, Stat } from "@/components/ui";
-import { api, type Dashboard, type ReviewToday } from "@/lib/api";
+import { api, type Dashboard, type ReviewToday, type WeekPlan } from "@/lib/api";
 import { fmtDate, PHASE, PLATFORM, TAG_LABEL, TIME_CLASS } from "@/lib/labels";
 
 const AXIS = { stroke: "hsl(220 9% 45%)", fontSize: 11 };
@@ -54,6 +54,35 @@ function ReviewCard() {
             {it.hint && <div className="mt-0.5 text-[11px] text-warn">{it.hint}</div>}
           </Link>
         ))}
+      </div>
+    </Card>
+  );
+}
+
+function PlanCard() {
+  const [p, setP] = useState<WeekPlan | null>(null);
+  useEffect(() => {
+    api<WeekPlan>("/api/progress/plan").then(setP).catch(() => undefined);
+  }, []);
+  if (!p) return null;
+  const pct = Math.min(100, Math.round((100 * p.progress.total_minutes) / p.weekly_minutes));
+  const top = p.areas[0];
+  return (
+    <Card>
+      <CardHeader
+        title="Plan tygodnia"
+        subtitle={`${p.progress.total_minutes} z ${p.weekly_minutes} min · priorytet: ${top.label.toLowerCase()}`}
+        action={
+          <Link href="/stats" className="text-xs text-muted hover:text-fg">
+            Szczegóły
+          </Link>
+        }
+      />
+      <div className="space-y-2 px-5 pb-5">
+        <div className="h-2 rounded-full bg-panel2">
+          <div className="h-2 rounded-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+        <p className="text-xs text-muted">{top.tasks[0]}</p>
       </div>
     </Card>
   );
@@ -127,7 +156,10 @@ export default function DashboardPage() {
         {queued > 0 && <span className="text-xs text-muted">Stockfish: {queued} partii w kolejce analiz</span>}
       </div>
 
-      <ReviewCard />
+      <div className="grid gap-4 lg:grid-cols-2">
+        <ReviewCard />
+        <PlanCard />
+      </div>
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Partie w bazie" value={d.total_games} hint={`${all.games} z Twoim kolorem`} />

@@ -368,3 +368,75 @@ export type EndgameMove = {
 };
 
 export type ReviewToday = { training: number; openings: number; openings_from_games: number; endgames: number; total: number };
+
+export type ProgressWeek = {
+  week: string;
+  games: number;
+  score_pct: number | null;
+  accuracy: number | null;
+  errors_per_100: number | null;
+  blunders_per_100: number | null;
+  study_minutes: number;
+  minutes_by_area: Record<string, number>;
+  training_success_pct: number | null;
+};
+export type Adaptive = { tactics_level: number; endgame_level: number; new_lines_per_day: number };
+export type ProgressHistory = { weeks: ProgressWeek[]; adaptive: Adaptive };
+
+type Trend = "better" | "worse" | "same" | "no_data";
+export type Recurring = {
+  window_days: number;
+  moves_recent: number;
+  moves_before: number;
+  areas: { key: string; label: string; recent: number | null; before: number | null; count: number; trend: Trend }[];
+  tags: { key: string; recent: number | null; before: number | null; count: number; trend: Trend }[];
+  thinking: { key: string; recent_pct: number | null; before_pct: number | null; count: number; trend: Trend }[];
+  attempts_recent: number;
+  enough_data: boolean;
+  min_moves: number;
+};
+
+export type PlanArea = {
+  area: string;
+  label: string;
+  minutes: number;
+  weakness: number | null;
+  reason: string;
+  tasks: string[];
+};
+export type WeekPlan = {
+  id: string;
+  week_start: string;
+  weekly_minutes: number;
+  weekly_hours: number;
+  areas: PlanArea[];
+  inputs: { adaptive: Adaptive; main_rating: { platform: string; time_class: string; rating: number } | null };
+  progress: { minutes: Record<string, number>; items: Record<string, number>; games: number; total_minutes: number };
+};
+
+export type Roadmap = {
+  started: string | null;
+  elapsed_days?: number;
+  horizon_days?: number;
+  target_rating?: number;
+  checkpoint?: {
+    date: string;
+    criteria: { label: string; start: number | null; target: number | null; now: number | null; met: boolean }[];
+  };
+  quarters?: { quarter: number; until: string; focus: string; rating: number | null }[];
+};
+
+export type WeeklyReport = {
+  id: string;
+  week_start: string;
+  facts: {
+    results: { games: number; wins: number; draws: number; losses: number; score_pct: number | null };
+    accuracy: number | null;
+    accuracy_prev: number | null;
+    errors: { blunders_per_100: number | null; errors_per_100: number | null };
+    done_total: number;
+    planned_total: number | null;
+  };
+  content: { highlights: string[]; coach?: { summary: string; problems: string[]; focus: string[] } };
+  created_at: string;
+};

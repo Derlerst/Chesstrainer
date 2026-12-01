@@ -24,6 +24,13 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    # API odpowiada dopiero po `alembic upgrade head` (CMD w Dockerfile) - worker czeka na ten moment
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      start_period: 20s
+      retries: 30
 
   worker:
     build: ./apps/api
@@ -34,7 +41,7 @@ services:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-chess}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-chess_coach}
     depends_on:
       api:
-        condition: service_started
+        condition: service_healthy
 
   web:
     build:
@@ -45,7 +52,8 @@ services:
     ports:
       - "${WEB_PORT:-3000}:3000"
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
 volumes:
   pgdata:
