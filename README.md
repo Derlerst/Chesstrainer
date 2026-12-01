@@ -38,6 +38,18 @@ Moduły Etapu 3–4 (debiuty, gra środkowa, końcówki, plan treningowy) są wi
 - **Trening**: filtr Taktyka / Decyzje pozycyjne.
 - **Powtórki na dziś** na dashboardzie (`/api/review/today`): pozycje z partii, linie debiutowe, końcówki.
 
+## Etap 4 — długoterminowy rozwój
+
+- **Statystyki i plan** (`/stats`):
+  - *Postępy*: tygodniowe błędy i podstawki na 100 ruchów (Stockfish, tylko Twoje ruchy), dokładność, wynik, skuteczność ćwiczeń, czas nauki per obszar.
+  - *Powtarzające się błędy*: ostatnie 4 tygodnie vs 8 tygodni wcześniej — obszary, motywy z partii, błędy myślenia z treningu. Trend dopiero od 80 ruchów w każdym oknie (mniej to szum).
+  - *Plan tygodnia*: liczba godzin do ustawienia (domyślnie 8). 20% czasu stale na partie rapid i ich analizę, reszta według tego, gdzie tracisz punkty w partiach i jak idą ćwiczenia. Konkretne zadania i postęp w tygodniu.
+  - *Plan 12 miesięcy*: punkt kontrolny 30 kwietnia — kryteria mierzalne (podstawki o połowę, taktyka ≥ 70% na poziomie 3+, końcówki 1–4, 80% głównych linii) + orientacyjny ranking liniowo do celu, osobno dla platformy i tempa.
+  - *Raporty tygodniowe*: worker tworzy raport za zakończony tydzień i nowy plan (co godzinę sprawdza, czy czegoś brakuje). Komentarz trenera (Claude) opcjonalnie, na żądanie — bez ruchów, tylko z liczb raportu.
+- **Adaptacja trudności**: poziom taktyki (jak w Etapie 2), poziom końcówek = pierwszy nieukończony, nowe linie debiutowe dziennie 1–3 zależnie od skuteczności ostatnich 20 powtórek.
+- **Dziennik nauki** (`activity_log`): każde ukończone zadanie, linia i końcówka; pojedyncze zadanie liczy się maks. 15 min. Migracja przenosi dotychczasowe próby z treningu.
+- **Docker**: worker i web czekają, aż API skończy migracje (healthcheck na `/api/health`).
+
 ## Uruchomienie lokalne (Docker)
 
 Wymagania: Docker z Compose v2.24+.

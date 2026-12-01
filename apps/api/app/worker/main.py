@@ -16,7 +16,8 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.config import get_settings
 from app.core.db import session_factory
 from app.engine.analyzer import EngineSession, analyse_game
-from app.models import AnalysisJob, Game, JobStatus, Platform, PlatformAccount
+from app.models import AnalysisJob, Game, JobStatus, Platform, PlatformAccount, User
+from app.services.progress import weekly_tick
 from app.services.repertoire import flag_deviation
 from app.services.sync import SyncBusy, sync_account
 from app.services.training import sync_user_positions
@@ -108,6 +109,18 @@ def run_due_syncs(db: Session) -> None:
             pass
 
 
+def run_weekly(db: Session) -> None:
+    """Raport za zakończony tydzień i plan na nowy - raz na godzinę sprawdzamy, czy czegoś brakuje."""
+    for user in db.scalars(select(User).where(User.plan_started_at.is_not(None))):
+        try:
+            if weekly_tick(db, user):
+                db.commit()
+                log.info("weekly report/plan for %s", user.id)
+        except Exception:
+            db.rollback()
+            log.exception("weekly tick failed for %s", user.id)
+
+
 def main() -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     signal.signal(signal.SIGTERM, _handle_stop)
@@ -117,6 +130,7 @@ def main() -> None:
     with Session_() as db:
         reset_stale_jobs(db)
     last_sync_check = 0.0
+    last_weekly_check = 0.0
     with EngineSession(settings) as engine:
         log.info("worker started, engine=%s", engine.version)
         while not _stop:
@@ -124,6 +138,9 @@ def main() -> None:
                 if time.monotonic() - last_sync_check > 15:
                     run_due_syncs(db)
                     last_sync_check = time.monotonic()
+                if time.monotonic() - last_weekly_check > 3600:
+                    run_weekly(db)
+                    last_weekly_check = time.monotonic()
                 worked = process_one_job(db, engine)
             if not worked:
                 time.sleep(settings.worker_poll_s)

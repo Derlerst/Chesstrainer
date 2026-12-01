@@ -94,3 +94,5 @@ SELF_REPORTED_PROBLEMS = [
     "W końcówkach niepotrzebnie oddaję piony i nie potrafię realizować przewagi.",
     "Gram nieregularnie i decyzje podejmuję zbyt intuicyjnie.",
 ]
+
+WEEKLY_SCHEMA = _obj({"summary": _S, "problems": _LIST_S, "focus": _LIST_S})

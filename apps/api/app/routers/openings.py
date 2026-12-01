@@ -10,6 +10,8 @@ from app.content.openings import OPENINGS
 from app.core.db import get_db
 from app.core.deps import current_user
 from app.models import RepertoireLine, User
+from app.services.activity import log_activity
+from app.services.progress import new_lines_per_day, new_lines_started_today
 from app.services.repertoire import next_line, record_drill, repertoire_report, seed_repertoire
 
 router = APIRouter(prefix="/api/openings", tags=["openings"])
@@ -82,14 +84,16 @@ def drill_next(
 ):
     seed_repertoire(db, user.id)
     db.commit()
-    line = next_line(db, user.id, color, opening)
-    return {"line": _line_out(line) if line else None}
+    started, limit = new_lines_started_today(db, user), new_lines_per_day(db, user.id)
+    line = next_line(db, user.id, color, opening, allow_new=started < limit)
+    return {"line": _line_out(line) if line else None, "new_today": started, "new_limit": limit}
 
 
 @router.post("/lines/{lid}/result")
 def drill_result(lid: uuid.UUID, body: DrillResult, db: Session = Depends(get_db), user: User = Depends(current_user)):
     line = _owned_line(db, user, lid)
     quality = record_drill(line, body.mistakes, body.mistake_ply)
+    log_activity(db, user.id, "openings", line.line_key, body.mistakes == 0, body.time_ms)
     db.commit()
     return {"quality": quality, "next_review": line.due_at}
 

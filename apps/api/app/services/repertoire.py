@@ -237,8 +237,9 @@ def _dev_row(g: Game, res: dict, by_id: dict) -> dict:
 
 
 def next_line(
-    db: Session, user_id: uuid.UUID, color: str | None = None, opening: str | None = None
+    db: Session, user_id: uuid.UUID, color: str | None = None, opening: str | None = None, allow_new: bool = True
 ) -> RepertoireLine | None:
+    """Najpierw powtórki z terminem; nowe linie tylko gdy dzienny limit (adaptacja) na to pozwala."""
     q = select(RepertoireLine).where(RepertoireLine.user_id == user_id, RepertoireLine.enabled.is_(True))
     if color:
         q = q.where(RepertoireLine.color == color)
@@ -248,6 +249,8 @@ def next_line(
     due = db.scalar(q.where(RepertoireLine.due_at <= now).order_by(RepertoireLine.due_at).limit(1))
     if due is not None:
         return due
+    if not allow_new:
+        return None
     kind_order = {"main": 0, "trap": 1, "sideline": 2}
     new = db.scalars(q.where(RepertoireLine.due_at.is_(None))).all()
     if new:
