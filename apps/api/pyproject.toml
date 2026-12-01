@@ -1,0 +1,49 @@
+[project]
+name = "chess-coach-api"
+version = "0.1.0"
+description = "Personal Chess Coach AI - backend (API + worker)"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115,<1",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0,<2.2",
+    "psycopg[binary]>=3.2",
+    "alembic>=1.13",
+    "pydantic[email]>=2.7",
+    "pydantic-settings>=2.3",
+    "chess>=1.11,<2",
+    "httpx>=0.27",
+    "argon2-cffi>=23.1",
+    "anthropic>=2.15,<3",
+    "python-multipart>=0.0.9",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8",
+    "respx>=0.21",
+    "ruff>=0.6",
+]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "UP042"]
+
+[tool.ruff.lint.per-file-ignores]
+"app/coach/prompts.py" = ["E501"]
+"app/content/*.py" = ["E501"]

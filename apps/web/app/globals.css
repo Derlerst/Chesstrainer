@@ -1,0 +1,38 @@
+@import "chessground/assets/chessground.base.css";
+@import "chessground/assets/chessground.brown.css";
+@import "chessground/assets/chessground.cburnett.css";
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: 222 18% 8%;
+  --panel: 222 16% 11%;
+  --panel2: 222 14% 15%;
+  --border: 222 12% 20%;
+  --fg: 220 15% 92%;
+  --muted: 220 9% 60%;
+  --accent: 152 55% 48%;
+  --good: 152 55% 48%;
+  --warn: 38 92% 56%;
+  --bad: 0 72% 60%;
+  color-scheme: dark;
+}
+
+html,
+body {
+  background: hsl(var(--bg));
+  color: hsl(var(--fg));
+}
+
+/* Klasy ruchów */
+.cls-best { color: hsl(152 55% 52%); }
+.cls-excellent { color: hsl(152 40% 62%); }
+.cls-good { color: hsl(220 9% 70%); }
+.cls-inaccuracy { color: hsl(48 95% 60%); }
+.cls-mistake { color: hsl(28 92% 58%); }
+.cls-blunder { color: hsl(0 72% 62%); }
+
+.board-wrap cg-board { border-radius: 6px; }
+.board-wrap .cg-wrap { width: 100%; height: 100%; }
